@@ -13,30 +13,36 @@
 | 源码 | [padavanonly/immortalwrt-mt798x-6.6](https://github.com/padavanonly/immortalwrt-mt798x-6.6)（`openwrt-24.10-6.6` 分支） |
 | 目标平台 | `mediatek/filogic`（MT7981，aarch64） |
 | 适配机型 | CMCC RAX3000M（仅此一款，不含其它 filogic 机型） |
-| 管理地址 | `192.168.6.1` |
+| 管理地址 | `192.168.31.1` |
 | 登录 | 用户名 `root`，密码为空 |
-| 默认主题 | Argon |
+| WiFi | `RAXwifi`（2.4G）/ `RAXwifi_5G`（5G），默认无密码 |
+| TTYD | 网页终端，LAN 免密码登录 |
+| 默认主题 | luci-theme-m3e（Material 3 Expressive，唯一默认主题） |
 
 ## 集成插件
 
 | 插件 | 说明 | 上游 |
 | --- | --- | --- |
-| HomeProxy | 基于 sing-box 1.14 的代理平台，LuCI 可视化配置 | [szwjp/luci-app-homeproxy](https://github.com/szwjp/luci-app-homeproxy) |
-| EasyTier | 去中心化组网 / 异地互联，含核心与 LuCI | [EasyTier/luci-app-easytier](https://github.com/EasyTier/luci-app-easytier) |
+| PassWall | 代理平台，仅启用 Xray 内核 | 官方 feed |
+| ksmbd | 内核态 SMB 文件共享（`ksmbd-server` + LuCI） | 官方 feed |
+| hd-idle | 硬盘休眠（空闲spin-down）+ LuCI | 官方 feed |
+| DDNS-Go | 多服务商动态域名解析 | 官方 feed |
+| frps | FRP 内网穿透服务端 | 官方 feed |
+| WireGuard | VPN 协议与 LuCI 接口 | 官方 feed |
+| KMS 服务器 | `vlmcsd` + LuCI，用于激活 Windows/Office | 官方 feed |
 | ZeroTier | 虚拟局域网 | 官方 feed |
-| USB 打印 | `p910nd` 打印服务器 | 官方 feed |
-| USB 网卡 | `kmod-usb-net` 及常用驱动 | 官方 feed |
 | TTYD | 网页终端 | 官方 feed |
 | iPerf3 | 内网测速 | 官方 feed |
 | UPnP | 端口自动映射 | 官方 feed |
+| luci-theme-m3e | Material 3 Expressive 主题 | [pasical/luci-theme-m3e](https://github.com/pasical/luci-theme-m3e) |
 
-> 每次构建查询 sing-box 官方最新稳定版，读取该版本的 `go.mod` 和 `toolchain` 要求，自动选择满足要求的 Go 工具链配方（见 `diy-part2.sh`）。
+> 已移除 HomeProxy、EasyTier、sing-box、USB 打印（`p910nd`）与 USB 网卡（`kmod-usb-net`）及其相关依赖。ddns-go 与 Xray 所需的 Go 版本均由 24.10 官方 feed 自带的 Go 1.23.12 满足，无需额外升级工具链。
 
 ## 下载与刷机
 
 1. 前往 [Releases](https://github.com/XiaoXinCodes/immortalwrt24.10-6.6-cmcc_rax3000m-237/releases) 下载最新版 `*-sysupgrade.bin`；
 2. 在 Breed / U-Boot 下刷入；
-3. 首次启动后浏览器打开 `192.168.6.1`，用户名 `root`，密码留空登录。
+3. 首次启动后浏览器打开 `192.168.31.1`，用户名 `root`，密码留空登录；WiFi 为 `RAXwifi`（2.4G）/ `RAXwifi_5G`（5G），默认无密码。
 
 > 刷机有变砖风险，请确保手头有 Breed 或编程器救砖手段。**首次刷入建议先备份原厂固件 / EEPROM。**
 
@@ -53,8 +59,8 @@
 | 文件 | 用途 | 执行时机 |
 | --- | --- | --- |
 | [`.config`](.config) | 编译配置：目标机型、内核模块、插件开关 | feeds 安装后载入 |
-| [`diy-part1.sh`](diy-part1.sh) | 添加第三方软件源（如 HomeProxy、EasyTier） | feeds 更新**之前** |
-| [`diy-part2.sh`](diy-part2.sh) | 修改默认设置、替换工具链/核心包版本、在 `make defconfig` 前同步插件开关 | feeds 更新**之后** |
+| [`diy-part1.sh`](diy-part1.sh) | 添加第三方软件源（当前为 luci-theme-m3e） | feeds 更新**之前** |
+| [`diy-part2.sh`](diy-part2.sh) | 修改默认设置、在 `make defconfig` 前强制同步插件开关与默认主题 | feeds 更新**之后** |
 
 改完直接 push，Actions 会自动开始构建。本地想先验证配置：
 
@@ -65,7 +71,7 @@ cp /path/to/.config .config
 bash /path/to/diy-part1.sh
 ./scripts/feeds update -a && ./scripts/feeds install -a
 bash /path/to/diy-part2.sh
-make defconfig RECURSIVE_DEP_IS_ERROR=1
+make defconfig
 make menuconfig   # 可视化调整
 ```
 
@@ -85,9 +91,18 @@ make menuconfig   # 可视化调整
 python3 tests/check_warp_header_staging.py --source-dir /path/to/unmodified/openwrt
 ```
 
-`diy-part2.sh` 每次查询 sing-box 官方最新稳定 release，获取 OpenWrt master 的打包配方，并根据官方 release 更新版本和源码 SHA-256；缓存及后续下载仍由 OpenWrt 校验哈希。读取发布源码的 Go 要求后，自动从 sbwml 的 Go 分支选择满足最低版本的配方，包含补丁版本比较。发现失败时直接报错，不回退旧版或关闭校验。
+`diy-part2.sh` 在 `make defconfig` 前以幂等方式强制写入插件开关：移除 HomeProxy/EasyTier/sing-box、USB 打印与 USB 网卡，启用 PassWall（仅 Xray 内核）、ksmbd、hd-idle、DDNS-Go、frps、WireGuard、KMS 服务器与 luci-theme-m3e，并把 Argon 从默认主题中移除。vlmcsd、WireGuard、ksmbd 等包均来自官方 feed，无需第三方源。
 
-当前构建系统的 tiny 虚拟包声明兼容处理仍保留。未选中的 PassWall 不安装进本次构建的包目录；若显式选中它，则保留并交由严格配置检查报告问题。解析后的 sing-box/Go 版本、源码哈希和配方提交记录在 `proxy-package-versions.json`，随固件或失败诊断上传。`Inspect build logs` 工作流可以按 run ID 读取构建日志，生成可直接查看的错误摘要。
+参考 [shiyu1314/openwrt-rax3000m](https://github.com/shiyu1314/openwrt-rax3000m)（`25.12` 分支）调整了以下默认值：
+- **TTYD LAN 免密码**：将 `ttyd.config` 的 `command` 改为 `/bin/login -f root`；
+- **LAN 默认 IP**：`config_generate` 中 `192.168.6.1` → `192.168.31.1`；
+- **WiFi SSID**：`mtwifi.sh` 中 `ImmortalWrt-2.4G` → `RAXwifi`、`ImmortalWrt-5G` → `RAXwifi_5G`，并强制 `encryption=none`（默认无密码）。
+
+> 以上三个默认值仅在首次刷机、配置文件尚未生成时生效；已刷入设备升级保留配置时不会覆盖已有设置。
+
+> 由于 PassWall 所在 feed 的 Kconfig 菜单存在递归依赖声明，`make defconfig` 不再附加 `RECURSIVE_DEP_IS_ERROR=1`（否则会在配置阶段直接失败）。Kconfig 仍会正常解析出有效的 `.config`，仅把该依赖环作为警告输出。
+
+`Inspect build logs` 工作流可以按 run ID 读取构建日志，生成可直接查看的错误摘要。
 
 ## 仓库结构
 
@@ -96,9 +111,12 @@ python3 tests/check_warp_header_staging.py --source-dir /path/to/unmodified/open
 ├── .config                        # 编译配置
 ├── .github/workflows/
 │   ├── openwrt-builder.yml        # 固件构建流水线
-│   └── update-checker.yml         # 上游更新检查
-├── diy-part1.sh                   # 第三方软件源（feeds 更新前）
-├── diy-part2.sh                   # 工具链/默认设置（feeds 更新后）
+│   ├── update-checker.yml         # 上游更新检查
+│   └── build-diagnostics.yml      # 构建日志错误摘要
+├── diy-part1.sh                   # 第三方软件源（feeds 更新前，m3e 主题）
+├── diy-part2.sh                   # 插件开关/默认主题（feeds 更新后）
+├── scripts/                       # 构建辅助脚本
+├── tests/                         # 构建检查脚本
 └── README.md
 ```
 
@@ -107,7 +125,8 @@ python3 tests/check_warp_header_staging.py --source-dir /path/to/unmodified/open
 - [P3TERX/Actions-OpenWrt](https://github.com/P3TERX/Actions-OpenWrt) —— 工作流模板
 - [padavanonly](https://github.com/padavanonly/immortalwrt-mt798x-6.6) —— mt798x 机型源码维护
 - [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) / [OpenWrt](https://github.com/openwrt/openwrt)
-- [szwjp](https://github.com/szwjp/luci-app-homeproxy)、[EasyTier](https://github.com/EasyTier/EasyTier)、[sbwml](https://github.com/sbwml/packages_lang_golang)
+- [pasical](https://github.com/pasical/luci-theme-m3e) —— Material 3 Expressive 主题
+- [shiyu1314](https://github.com/shiyu1314/openwrt-rax3000m) —— ttyd/IP/WiFi 默认值参考
 
 ## 免责声明
 

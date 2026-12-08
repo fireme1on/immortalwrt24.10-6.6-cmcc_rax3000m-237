@@ -26,16 +26,10 @@ patch --batch --forward --fuzz=0 -p1 < "$script_dir/patches/mtk-warp-stage-heade
 # ---------------------------------------------------------------------------
 # Third-party packages
 # Cloned into package/ and picked up automatically by the build system.
+# Everything else (PassWall + Xray, DDNS-Go, frps, ksmbd, WireGuard, vlmcsd)
+# comes from the stock ImmortalWrt packages/luci feeds and needs no clone.
 # ---------------------------------------------------------------------------
 
-# HomeProxy: modern proxy platform for ImmortalWrt (sing-box based).
-# NOTE: this branch targets sing-box >= 1.14, see diy-part2.sh for the
-# matching sing-box / Go toolchain upgrades.
-# https://github.com/szwjp/luci-app-homeproxy
-git clone --depth 1 https://github.com/szwjp/luci-app-homeproxy package/luci-app-homeproxy
-
-# EasyTier: simple, secure, decentralized mesh VPN (core + LuCI app).
-# The 'easytier' core package downloads the official prebuilt binary
-# (aarch64 for mt798x) at build time.
-# https://github.com/EasyTier/luci-app-easytier
-git clone --depth 1 https://github.com/EasyTier/luci-app-easytier package/luci-app-easytier
+# luci-theme-m3e: Material 3 Expressive LuCI theme (the only default theme).
+# https://github.com/pasical/luci-theme-m3e
+git clone --depth 1 https://github.com/pasical/luci-theme-m3e package/luci-theme-m3e

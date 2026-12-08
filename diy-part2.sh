@@ -11,43 +11,133 @@
 #
 set -euo pipefail
 
-# Modify default IP
-#sed -i 's/192.168.1.1/192.168.6.1/g' package/base-files/files/bin/config_generate
-
-# ---------------------------------------------------------------------------
-# Toolchain / core package upgrades
-# Runs after feeds are updated & installed, so feed directories can be
-# replaced in place (existing package/feeds symlinks keep working).
-# ---------------------------------------------------------------------------
-
-# Resolve the latest official stable sing-box release on every build, then
-# choose a sbwml Go recipe satisfying that release's go.mod/toolchain directive.
-package_upgrade_dir=$(mktemp -d)
-trap 'rm -rf "$package_upgrade_dir"' EXIT
-script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-python3 "$script_dir/scripts/update-proxy-packages.py" --build-dir "$PWD" --staging-dir "$package_upgrade_dir"
-
-# The current feed's unused PassWall menu has a separate recursive dependency.
-# Omit its installed feed link for this HomeProxy build. An explicitly selected
-# PassWall is retained so strict defconfig reports the issue instead of silently
-# removing a requested feature.
-if ! grep -Eq '^CONFIG_PACKAGE_luci-app-passwall=[ym]$' .config; then
-  if [ -L package/feeds/luci/luci-app-passwall ]; then
-    rm package/feeds/luci/luci-app-passwall
-  fi
-fi
-
 # ---------------------------------------------------------------------------
 # .config plugin selection (enforced here, before `make defconfig`)
 # The repo-root .config carries the same selection; enforcing it here keeps
 # the build correct even if the .config was regenerated via menuconfig.
+#
+# Force a CONFIG_PACKAGE_* symbol to y or "not set" regardless of its
+# current form. Unknown symbols are still written; `make defconfig` drops
+# them, which is how a removed third-party package is handled.
 # ---------------------------------------------------------------------------
-# Drop OpenClash (no such package in this source tree; `make defconfig`
-# would silently discard the symbol anyway) and enable HomeProxy + EasyTier.
-sed -i 's/^CONFIG_PACKAGE_luci-app-openclash=y/# CONFIG_PACKAGE_luci-app-openclash is not set/' .config
-for package in luci-app-homeproxy easytier luci-app-easytier sing-box; do
-  sed -i "/^CONFIG_PACKAGE_${package}=/d; /^# CONFIG_PACKAGE_${package} is not set$/d" .config
-  echo "CONFIG_PACKAGE_${package}=y" >> .config
+set_package() {
+  local name="$1" state="$2"
+  sed -i "/^CONFIG_PACKAGE_${name}=/d; /^# CONFIG_PACKAGE_${name} is not set$/d" .config
+  if [ "$state" = y ]; then
+    echo "CONFIG_PACKAGE_${name}=y" >> .config
+  else
+    echo "# CONFIG_PACKAGE_${name} is not set" >> .config
+  fi
+}
+enable()  { set_package "$1" y; }
+disable() { set_package "$1" n; }
+
+# --- Remove: HomeProxy / EasyTier / sing-box stack --------------------------
+# sing-box is gone, so the sing-box Go 1.25 override is no longer needed:
+# ddns-go 6.11.2 requires Go >= 1.23.6 and xray-core 25.2.21 requires
+# Go >= 1.23, both covered by the stock 24.10 feed's Go 1.23.12.
+for package in luci-app-homeproxy easytier luci-app-easytier sing-box sing-box-tiny; do
+  disable "$package"
 done
-sed -i '/^CONFIG_PACKAGE_sing-box-tiny=/d; /^# CONFIG_PACKAGE_sing-box-tiny is not set$/d' .config
-echo '# CONFIG_PACKAGE_sing-box-tiny is not set' >> .config
+
+# --- Remove: USB printer and USB network adapters ---------------------------
+for package in \
+  kmod-usb-printer luci-app-usb-printer luci-i18n-usb-printer-zh-cn \
+  p910nd luci-app-p910nd \
+  kmod-usb-net kmod-usb-net-cdc-ether kmod-usb-net-cdc-mbim kmod-usb-net-cdc-ncm; do
+  disable "$package"
+done
+
+# --- Add: ksmbd (kernel SMB server) -----------------------------------------
+for package in kmod-fs-ksmbd ksmbd-server ksmbd-hotplug wsdd2 luci-app-ksmbd; do
+  enable "$package"
+done
+
+# --- Add: DDNS-Go, frp server, WireGuard, KMS server, hard drive idle -------
+for package in \
+  ddns-go luci-app-ddns-go \
+  frps luci-app-frps \
+  kmod-wireguard wireguard-tools luci-proto-wireguard rpcd-mod-wireguard \
+  vlmcsd luci-app-vlmcsd \
+  hd-idle luci-app-hd-idle lsblk; do
+  enable "$package"
+done
+
+# --- Add: PassWall with Xray core only ---------------------------------------
+enable luci-app-passwall
+enable luci-app-passwall_INCLUDE_Xray
+for option in \
+  Haproxy Hysteria NaiveProxy Shadowsocks_Rust_Client Shadowsocks_Rust_Server \
+  Shadow_TLS Simple_Obfs SingBox tuic_client V2ray_Geodata V2ray_Geoview \
+  V2ray_Plugin Xray_Plugin; do
+  disable "luci-app-passwall_INCLUDE_${option}"
+done
+
+# Note: the previous PassWall feed-link removal is intentionally dropped.
+# PassWall is now a selected package. The Kconfig cycle from the old feed
+# menu was tied to HomeProxy's sing-box upgrade, which is no longer applied.
+
+# ---------------------------------------------------------------------------
+# Defaults (based on shiyu1314/openwrt-rax3000m, branch 25.12)
+# ---------------------------------------------------------------------------
+
+# --- ttyd: passwordless login on LAN ----------------------------------------
+# Same fix as the reference project: run /bin/login with -f root so the
+# web terminal does not prompt for a password when accessed from the LAN.
+ttyd_config="feeds/packages/utils/ttyd/files/ttyd.config"
+if [ -f "$ttyd_config" ]; then
+  sed -i 's|/bin/login|/bin/login -f root|g' "$ttyd_config"
+else
+  echo "WARNING: $ttyd_config not found; ttyd passwordless login not applied" >&2
+fi
+
+# --- Default LAN IP: 192.168.31.1 -------------------------------------------
+# config_generate is the script that bakes the static LAN address into
+# /etc/config/network on first boot. The stock value for this board is
+# 192.168.6.1 (see the `lan` case in generate_static_network).
+config_generate="package/base-files/files/bin/config_generate"
+if [ -f "$config_generate" ]; then
+  sed -i 's/192\.168\.6\.1/192.168.31.1/g' "$config_generate"
+else
+  echo "WARNING: $config_generate not found; default LAN IP not applied" >&2
+fi
+
+# --- WiFi SSIDs and open (no password) defaults -----------------------------
+# mtwifi.sh is the mtwifi-cfg script that generates /etc/config/wireless on
+# first boot. Stock values are ImmortalWrt-2.4G / ImmortalWrt-5G with
+# encryption=none already. Rename them to RAXwifi / RAXwifi_5G and keep them
+# open (explicitly clear any key just in case upstream adds one).
+mtwifi_script="package/mtk/applications/mtwifi-cfg/files/mtwifi.sh"
+if [ -f "$mtwifi_script" ]; then
+  sed -i \
+    -e 's/ImmortalWrt-2\.4G/RAXwifi/g' \
+    -e 's/ImmortalWrt-5G/RAXwifi_5G/g' \
+    "$mtwifi_script"
+  # Enforce open network: upstream already emits encryption=none; ensure it
+  # stays that way and that no pre-shared key is baked into the interface.
+  sed -i 's|^\([[:space:]]*\)set wireless\.default_${dev}\.encryption=.*|\1set wireless.default_${dev}.encryption=none|' "$mtwifi_script"
+  sed -i '/set wireless\.default_${dev}\.key=/d' "$mtwifi_script"
+else
+  echo "WARNING: $mtwifi_script not found; WiFi SSID defaults not applied" >&2
+fi
+
+# --- Theme: luci-theme-m3e is the only default theme ------------------------
+disable luci-theme-argon
+disable luci-app-argon-config
+enable luci-theme-m3e
+
+# Neutralise Argon's uci-default so it cannot claim the default theme.
+theme_defaults="feeds/luci/themes/luci-theme-argon/root/etc/uci-defaults/30_luci-theme-argon"
+if [ -f "$theme_defaults" ]; then
+  sed -i 's|mediaurlbase=/luci-static/argon|mediaurlbase=/luci-static/m3e|g' "$theme_defaults"
+fi
+
+# Bake the default into luci-base's shipped config so first boot starts on m3e
+# regardless of uci-default ordering (bootstrap only sets it when unset).
+luci_base_config="feeds/luci/modules/luci-base/root/etc/config/luci"
+if [ -f "$luci_base_config" ]; then
+  sed -i 's|option mediaurlbase /luci-static/bootstrap|option mediaurlbase /luci-static/m3e|' "$luci_base_config"
+fi
+
+# Drop OpenClash: no such package in this source tree.
+disable luci-app-openclash
