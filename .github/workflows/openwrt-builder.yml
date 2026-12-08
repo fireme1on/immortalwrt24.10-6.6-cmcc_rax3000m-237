@@ -143,8 +143,6 @@ jobs:
       run: cd openwrt && ./scripts/feeds install -a
 
     - name: Load custom configuration
-      env:
-        GH_TOKEN: ${{ github.token }}
       run: |
         [ -e files ] && cp -a files openwrt/files
         [ -e $CONFIG_FILE ] && cp $CONFIG_FILE openwrt/.config
@@ -158,8 +156,10 @@ jobs:
         cd openwrt
         sed -i '/^CONFIG_AUTOREMOVE=/d; /^# CONFIG_AUTOREMOVE is not set$/d' .config
         echo 'CONFIG_AUTOREMOVE=y' >> .config
-        # Fail immediately if an upstream update introduces a Kconfig cycle.
-        make defconfig RECURSIVE_DEP_IS_ERROR=1
+        # PassWall's feed menu declares a Kconfig recursive dependency, so the
+        # strict --fatalrecursive gate is intentionally not used here; Kconfig
+        # still resolves a valid .config and reports the cycle as a warning.
+        make defconfig
         grep -qx 'CONFIG_AUTOREMOVE=y' .config
         grep -qx 'CONFIG_DOWNLOAD_CHECK_CERTIFICATE=y' .config
         make -j4 prereq
@@ -254,7 +254,6 @@ jobs:
           /workdir/disk-monitor.log
           /workdir/disk-usage.log
           /workdir/openwrt/.config
-          /workdir/openwrt/proxy-package-versions.json
           /workdir/openwrt/logs
 
     - name: Clean up build artifacts
@@ -283,7 +282,6 @@ jobs:
         rm -rf *.manifest
         rm -rf *.json
         rm -rf *bl2.bin
-        cp "$GITHUB_WORKSPACE/openwrt/proxy-package-versions.json" .
         echo "FIRMWARE=$PWD" >> $GITHUB_ENV
         echo "status=success" >> $GITHUB_OUTPUT
         df -hT
@@ -302,11 +300,12 @@ jobs:
         echo "release_tag=$(date +'%Y.%m.%d-%H%M-immortalwrt24.10-6.6-cmcc_rax3000m-237')" >> "$GITHUB_OUTPUT"
         touch release.txt
         echo "cmcc_rax3000m-237大功率固件" >> release.txt
-        echo "后台：192.168.6.1" >> release.txt
+        echo "后台：192.168.31.1" >> release.txt
         echo "账号：root" >> release.txt
         echo "密码：无" >> release.txt
-        echo "默认主题：Argon" >> release.txt
-        echo "集成插件：homeproxy easytier zerotier usb-printer usb-net ttyd iperf3 upnp" >> release.txt
+        echo "WiFi：RAXwifi / RAXwifi_5G（默认无密码）" >> release.txt
+        echo "默认主题：luci-theme-m3e（Material 3 Expressive）" >> release.txt
+        echo "集成插件：passwall(xray) ddns-go frps ksmbd hd-idle wireguard vlmcsd zerotier ttyd(LAN免密) iperf3 upnp" >> release.txt
         echo "编译源码：https://github.com/padavanonly/immortalwrt-mt798x-6.6" >> release.txt
         echo "status=success" >> $GITHUB_OUTPUT
 

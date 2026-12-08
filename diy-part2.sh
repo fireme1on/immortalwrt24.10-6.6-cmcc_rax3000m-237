@@ -78,6 +78,20 @@ done
 # menu was tied to HomeProxy's sing-box upgrade, which is no longer applied.
 
 # ---------------------------------------------------------------------------
+# Avoid Kconfig self-dependency false alarms from unused feed packages.
+# Several 24.10 packages (dnsdist, snort3, knot-resolver, openappid) declare
+# PROVIDES equal to their own name, which the buildroot turns into a
+# "symbol PACKAGE_x depends on PACKAGE_x" cycle. In strict defconfig mode
+# (--fatalrecursive) this aborts configuration. None of these are selected
+# for this firmware, so drop their feed links before defconfig runs.
+# ---------------------------------------------------------------------------
+for unused in dnsdist dnsdist-full snort3 knot-resolver openappid; do
+  if [ -L "package/feeds/packages/$unused" ]; then
+    rm -f "package/feeds/packages/$unused"
+  fi
+done
+
+# ---------------------------------------------------------------------------
 # Defaults (based on shiyu1314/openwrt-rax3000m, branch 25.12)
 # ---------------------------------------------------------------------------
 
