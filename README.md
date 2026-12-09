@@ -14,10 +14,10 @@
 | 目标平台 | `mediatek/filogic`（MT7981，aarch64） |
 | 适配机型 | CMCC RAX3000M（仅此一款，不含其它 filogic 机型） |
 | 管理地址 | `192.168.31.1` |
-| 登录 | 用户名 `root`，密码为空 |
-| WiFi | `RAXwifi`（2.4G）/ `RAXwifi_5G`（5G），默认无密码 |
+| 登录 | 用户名 `root` |
+| WiFi | `RAXwifi`（2.4G）/ `RAXwifi_5G`（5G）|
 | TTYD | 网页终端，LAN 免密码登录 |
-| 默认主题 | luci-theme-m3e（Material 3 Expressive，唯一默认主题） |
+| 默认主题 | luci-theme-m3e |
 
 ## 集成插件
 
@@ -29,14 +29,12 @@
 | DDNS-Go | 多服务商动态域名解析 | 官方 feed |
 | frps | FRP 内网穿透服务端 | 官方 feed |
 | WireGuard | VPN 协议与 LuCI 接口 | 官方 feed |
-| KMS 服务器 | `vlmcsd` + LuCI，用于激活 Windows/Office | 官方 feed |
+| vlmcsd | 用于激活 Windows/Office | 官方 feed |
 | ZeroTier | 虚拟局域网 | 官方 feed |
 | TTYD | 网页终端 | 官方 feed |
 | iPerf3 | 内网测速 | 官方 feed |
 | UPnP | 端口自动映射 | 官方 feed |
 | luci-theme-m3e | Material 3 Expressive 主题 | [pasical/luci-theme-m3e](https://github.com/pasical/luci-theme-m3e) |
-
-> 已移除 HomeProxy、EasyTier、sing-box、USB 打印（`p910nd`）与 USB 网卡（`kmod-usb-net`）及其相关依赖。ddns-go 与 Xray 所需的 Go 版本均由 24.10 官方 feed 自带的 Go 1.23.12 满足，无需额外升级工具链。
 
 ## 下载与刷机
 
@@ -62,7 +60,7 @@
 | [`diy-part1.sh`](diy-part1.sh) | 添加第三方软件源（当前为 luci-theme-m3e） | feeds 更新**之前** |
 | [`diy-part2.sh`](diy-part2.sh) | 修改默认设置、在 `make defconfig` 前强制同步插件开关与默认主题 | feeds 更新**之后** |
 
-改完直接 push，Actions 会自动开始构建。本地想先验证配置：
+push后，Actions 会自动开始构建。本地想先验证配置：
 
 ```bash
 git clone https://github.com/padavanonly/immortalwrt-mt798x-6.6 -b openwrt-24.10-6.6 openwrt
