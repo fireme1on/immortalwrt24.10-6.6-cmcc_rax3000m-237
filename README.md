@@ -12,7 +12,7 @@
 | --- | --- |
 | 源码 | [padavanonly/immortalwrt-mt798x-6.6](https://github.com/padavanonly/immortalwrt-mt798x-6.6)（`openwrt-24.10-6.6` 分支） |
 | 目标平台 | `mediatek/filogic`（MT7981，aarch64） |
-| 适配机型 | CMCC RAX3000M（仅此一款，不含其它 filogic 机型） |
+| 适配机型 | CMCC RAX3000M |
 | 管理地址 | `192.168.31.1` |
 | 登录 | 用户名 `root` |
 | WiFi | `RAXwifi`（2.4G）/ `RAXwifi_5G`（5G）|
