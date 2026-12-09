@@ -44,16 +44,6 @@
 
 > 刷机有变砖风险，请确保手头有 Breed 或编程器救砖手段。**首次刷入建议先备份原厂固件 / EEPROM。**
 
-### 外接硬盘与文件共享
-
-固件已内置 USB 存储驱动及 ext4 / NTFS3 / exFAT / FAT32 文件系统模块。插上硬盘后：
-
-1. 在 **系统 → 挂载点** 确认硬盘已挂载（例如 `/mnt/sda1`）；
-2. 在 **网络存储 → Network Shares** 里新建共享，路径填上面的挂载点；
-3. 需要按时间停转硬盘时，在 **硬盘休眠** 里设置设备与空闲分钟数。
-
-ksmbd 共享的是**挂载点路径**，不是设备节点；硬盘没挂上时，共享目录会是空的。若开了 Time Machine 或频繁读写，建议把休眠时间设到 30 分钟以上。
-
 ## 自行构建
 
 本仓库使用 GitHub Actions 自动编译，构建流程定义在 [`.github/workflows/openwrt-builder.yml`](.github/workflows/openwrt-builder.yml)。
@@ -105,7 +95,7 @@ make menuconfig   # 可视化调整
 - [padavanonly](https://github.com/padavanonly/immortalwrt-mt798x-6.6) —— mt798x 机型源码维护
 - [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) / [OpenWrt](https://github.com/openwrt/openwrt)
 - [eamonxg](https://github.com/eamonxg/luci-theme-shadcn) —— shadcn/ui 风格主题
-- [shiyu1314](https://github.com/shiyu1314/openwrt-rax3000m) —— ttyd/IP/WiFi 默认值参考
+- [shiyu1314](https://github.com/shiyu1314/openwrt-rax3000m) —— 部分补丁
 
 ## 免责声明
 
