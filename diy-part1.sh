@@ -30,6 +30,6 @@ patch --batch --forward --fuzz=0 -p1 < "$script_dir/patches/mtk-warp-stage-heade
 # comes from the stock ImmortalWrt packages/luci feeds and needs no clone.
 # ---------------------------------------------------------------------------
 
-# luci-theme-shadcn: modern shadcn/ui style LuCI theme (the only default theme).
-# https://github.com/eamonxg/luci-theme-shadcn
-git clone --depth 1 https://github.com/eamonxg/luci-theme-shadcn package/luci-theme-shadcn
+# luci-theme-m3e: Material 3 Expressive LuCI theme (the only default theme).
+# https://github.com/pasical/luci-theme-m3e
+git clone --depth 1 https://github.com/pasical/luci-theme-m3e package/luci-theme-m3e

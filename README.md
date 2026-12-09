@@ -17,7 +17,7 @@
 | 登录 | 用户名 `root` |
 | WiFi | `RAXwifi`（2.4G）/ `RAXwifi_5G`（5G）|
 | TTYD | 网页终端 |
-| 默认主题 | luci-theme-shadcn |
+| 默认主题 | luci-theme-m3e（Material 3 Expressive，唯一默认主题） |
 
 ## 集成插件
 
@@ -34,7 +34,7 @@
 | TTYD | 网页终端 | 官方 feed |
 | iPerf3 | 内网测速 | 官方 feed |
 | UPnP | 端口自动映射 | 官方 feed |
-| luci-theme-shadcn | shadcn/ui 风格现代侧边栏主题 | [eamonxg/luci-theme-shadcn](https://github.com/eamonxg/luci-theme-shadcn) |
+| luci-theme-m3e | Material 3 Expressive 主题 | [pasical/luci-theme-m3e](https://github.com/pasical/luci-theme-m3e) |
 
 ## 下载与刷机
 
@@ -57,7 +57,7 @@
 | 文件 | 用途 | 执行时机 |
 | --- | --- | --- |
 | [`.config`](.config) | 编译配置：目标机型、内核模块、插件开关 | feeds 安装后载入 |
-| [`diy-part1.sh`](diy-part1.sh) | 添加第三方软件源（当前为 luci-theme-shadcn） | feeds 更新**之前** |
+| [`diy-part1.sh`](diy-part1.sh) | 添加第三方软件源（当前为 luci-theme-m3e） | feeds 更新**之前** |
 | [`diy-part2.sh`](diy-part2.sh) | 修改默认设置、在 `make defconfig` 前强制同步插件开关与默认主题 | feeds 更新**之后** |
 
 push后，Actions 会自动开始构建。本地想先验证配置：
@@ -94,7 +94,7 @@ make menuconfig   # 可视化调整
 - [P3TERX/Actions-OpenWrt](https://github.com/P3TERX/Actions-OpenWrt) —— 工作流模板
 - [padavanonly](https://github.com/padavanonly/immortalwrt-mt798x-6.6) —— mt798x 机型源码维护
 - [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) / [OpenWrt](https://github.com/openwrt/openwrt)
-- [eamonxg](https://github.com/eamonxg/luci-theme-shadcn) —— shadcn/ui 风格主题
+- [pasical](https://github.com/pasical/luci-theme-m3e) —— Material 3 Expressive 主题
 - [shiyu1314](https://github.com/shiyu1314/openwrt-rax3000m) —— 部分补丁
 
 ## 免责声明
