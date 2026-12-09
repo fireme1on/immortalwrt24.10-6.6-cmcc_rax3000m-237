@@ -135,22 +135,22 @@ else
   echo "WARNING: $mtwifi_script not found; WiFi SSID defaults not applied" >&2
 fi
 
-# --- Theme: luci-theme-m3e is the only default theme ------------------------
+# --- Theme: luci-theme-shadcn is the only default theme ---------------------
 disable luci-theme-argon
 disable luci-app-argon-config
-enable luci-theme-m3e
+enable luci-theme-shadcn
 
 # Neutralise Argon's uci-default so it cannot claim the default theme.
 theme_defaults="feeds/luci/themes/luci-theme-argon/root/etc/uci-defaults/30_luci-theme-argon"
 if [ -f "$theme_defaults" ]; then
-  sed -i 's|mediaurlbase=/luci-static/argon|mediaurlbase=/luci-static/m3e|g' "$theme_defaults"
+  sed -i 's|mediaurlbase=/luci-static/argon|mediaurlbase=/luci-static/shadcn|g' "$theme_defaults"
 fi
 
-# Bake the default into luci-base's shipped config so first boot starts on m3e
+# Bake the default into luci-base's shipped config so first boot starts on shadcn
 # regardless of uci-default ordering (bootstrap only sets it when unset).
 luci_base_config="feeds/luci/modules/luci-base/root/etc/config/luci"
 if [ -f "$luci_base_config" ]; then
-  sed -i 's|option mediaurlbase /luci-static/bootstrap|option mediaurlbase /luci-static/m3e|' "$luci_base_config"
+  sed -i 's|option mediaurlbase /luci-static/bootstrap|option mediaurlbase /luci-static/shadcn|' "$luci_base_config"
 fi
 
 # Drop OpenClash: no such package in this source tree.
