@@ -78,6 +78,50 @@ done
 # menu was tied to HomeProxy's sing-box upgrade, which is no longer applied.
 
 # ---------------------------------------------------------------------------
+# Upgrade Go-based packages to the newest release still buildable with the
+# stock 24.10 Go 1.23.12 toolchain (no third-party Go feed needed).
+#   frp       0.51.3 -> 0.64.0   (0.65+ requires Go 1.24)
+#   ddns-go   6.11.2 -> 6.12.1   (6.13+ requires Go 1.25)
+# xray-core is left at 25.2.21: 25.3+ requires Go 1.24, so no newer version
+# fits Go 1.23. Web dashboard assets are prebuilt in these release tarballs.
+# ---------------------------------------------------------------------------
+frp_makefile="feeds/packages/net/frp/Makefile"
+if [ -f "$frp_makefile" ]; then
+  sed -i \
+    -e 's|^PKG_VERSION:=.*|PKG_VERSION:=0.64.0|' \
+    -e 's|^PKG_HASH:=.*|PKG_HASH:=c755c0aaeec3999cb259a312f3327db205a834abf0beeb6410dcdc818d9719a4|' \
+    "$frp_makefile"
+else
+  echo "WARNING: $frp_makefile not found; frp upgrade not applied" >&2
+fi
+
+ddns_go_makefile="feeds/packages/net/ddns-go/Makefile"
+if [ -f "$ddns_go_makefile" ]; then
+  sed -i \
+    -e 's|^PKG_VERSION:=.*|PKG_VERSION:=6.12.1|' \
+    -e 's|^PKG_HASH:=.*|PKG_HASH:=8e6cf10808f5e89f6527f42f37e55c275f4ae17738f6836c8e9cb5e4318fff43|' \
+    "$ddns_go_makefile"
+else
+  echo "WARNING: $ddns_go_makefile not found; ddns-go upgrade not applied" >&2
+fi
+
+# zerotier is C++ (not Go bound): upgrade to 1.16.2, the version packaged by
+# upstream OpenWrt master. Add ZT_NONFREE=0, required since 1.16 moved some
+# code into nonfree/. Hash is the one from upstream OpenWrt's Makefile.
+zt_makefile="feeds/packages/net/zerotier/Makefile"
+if [ -f "$zt_makefile" ]; then
+  sed -i \
+    -e 's|^PKG_VERSION:=.*|PKG_VERSION:=1.16.2|' \
+    -e 's|^PKG_RELEASE:=.*|PKG_RELEASE:=2|' \
+    -e 's|^PKG_HASH:=.*|PKG_HASH:=2c607f573c6e38815433af289d364a689a203b18b51125f06c4472014d0657f0|' \
+    -e 's|^PKG_LICENSE:=.*|PKG_LICENSE:=MPL-2.0|' \
+    -e '/ZT_EMBEDDED=1/a\	ZT_NONFREE=0 \\' \
+    "$zt_makefile"
+else
+  echo "WARNING: $zt_makefile not found; zerotier upgrade not applied" >&2
+fi
+
+# ---------------------------------------------------------------------------
 # Avoid Kconfig self-dependency false alarms from unused feed packages.
 # Several 24.10 packages (dnsdist, snort3, knot-resolver, openappid) declare
 # PROVIDES equal to their own name, which the buildroot turns into a
@@ -153,6 +197,17 @@ luci_base_config="feeds/luci/modules/luci-base/root/etc/config/luci"
 if [ -f "$luci_base_config" ]; then
   sed -i 's|option mediaurlbase /luci-static/bootstrap|option mediaurlbase /luci-static/m3e|' "$luci_base_config"
 fi
+
+# m3e hides the GridSection rule name via `content: none` on the data-title
+# ::before pseudo-element. Restore it so e.g. firewall traffic rules show
+# their names (as other themes do). Only target the data-title rule block,
+# leaving every other `content: none` (menus, dropdowns, tabs) untouched.
+for m3e_css in package/luci-theme-m3e/htdocs/luci-static/m3e*/cascade.css; do
+  [ -f "$m3e_css" ] || continue
+  # The upstream rule is a two-selector block followed by `content: none;`.
+  # Rewrite just that declaration by scoping sed to the selector range.
+  sed -i '/cbi-section-table-descr\.named::before/,/}/ s|content: none;|content: attr(data-title);|' "$m3e_css"
+done
 
 # Drop OpenClash: no such package in this source tree.
 disable luci-app-openclash

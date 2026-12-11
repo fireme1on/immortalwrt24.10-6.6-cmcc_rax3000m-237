@@ -27,14 +27,14 @@
 | ksmbd | 内核态 SMB 文件共享 | 官方 feed |
 | hd-idle | 硬盘休眠 | 官方 feed |
 | DDNS-Go | 多服务商动态域名解析 | 官方 feed |
-| frps | FRP 内网穿透服务端 | 官方 feed |
+| frps | FRP 内网穿透服务端（升级到 0.64.0） | 官方 feed |
 | WireGuard | VPN 协议与 LuCI 接口 | 官方 feed |
 | vlmcsd | 用于激活 Windows/Office | 官方 feed |
-| ZeroTier | 虚拟局域网 | 官方 feed |
+| ZeroTier | 虚拟局域网（升级到 1.16.2） | 官方 feed |
 | TTYD | 网页终端 | 官方 feed |
 | iPerf3 | 内网测速 | 官方 feed |
 | UPnP | 端口自动映射 | 官方 feed |
-| luci-theme-m3e | Material 3 Expressive 主题 | [pasical/luci-theme-m3e](https://github.com/pasical/luci-theme-m3e) |
+| luci-theme-m3e | Material 3 Expressive 主题（已修复隐藏规则名称的问题） | [pasical/luci-theme-m3e](https://github.com/pasical/luci-theme-m3e) |
 
 ## 下载与刷机
 
