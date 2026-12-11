@@ -34,7 +34,7 @@
 | TTYD | 网页终端 | 官方 feed |
 | iPerf3 | 内网测速 | 官方 feed |
 | UPnP | 端口自动映射 | 官方 feed |
-| luci-theme-m3e | Material 3 Expressive 主题（已修复隐藏规则名称的问题） | [pasical/luci-theme-m3e](https://github.com/pasical/luci-theme-m3e) |
+| luci-theme-m3e | Material 3 Expressive | [pasical/luci-theme-m3e](https://github.com/pasical/luci-theme-m3e) |
 
 ## 下载与刷机
 
