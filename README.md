@@ -30,7 +30,7 @@
 | frps | FRP 内网穿透服务端（升级到 0.64.0） | 官方 feed |
 | WireGuard | VPN 协议与 LuCI 接口 | 官方 feed |
 | vlmcsd | 用于激活 Windows/Office | 官方 feed |
-| ZeroTier | 虚拟局域网（升级到 1.16.2） | 官方 feed |
+| ZeroTier | 虚拟局域网（升级到 1.16.2，含适配补丁） | 官方 feed |
 | TTYD | 网页终端 | 官方 feed |
 | iPerf3 | 内网测速 | 官方 feed |
 | UPnP | 端口自动映射 | 官方 feed |

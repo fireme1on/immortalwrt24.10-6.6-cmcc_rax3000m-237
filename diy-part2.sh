@@ -110,8 +110,10 @@ else
 fi
 
 # zerotier is C++ (not Go bound): upgrade to 1.16.2, the version packaged by
-# upstream OpenWrt master. Add ZT_NONFREE=0, required since 1.16 moved some
-# code into nonfree/. Hash is the one from upstream OpenWrt's Makefile.
+# upstream OpenWrt master. 24.10's bundled patches target 1.14.1 and fail to
+# apply (line offsets changed), so replace them with the master versions
+# shipped in patches/zerotier-1.16.2/ of this repo. Add ZT_NONFREE=0 since
+# 1.16 moved the controller code into nonfree/.
 zt_makefile="feeds/packages/net/zerotier/Makefile"
 if [ -f "$zt_makefile" ]; then
   sed -i \
@@ -121,6 +123,13 @@ if [ -f "$zt_makefile" ]; then
     -e 's|^PKG_LICENSE:=.*|PKG_LICENSE:=MPL-2.0|' \
     -e '/ZT_EMBEDDED=1/a\	ZT_NONFREE=0 \\' \
     "$zt_makefile"
+  script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+  zt_patch_dir="$script_dir/patches/zerotier-1.16.2"
+  if [ -d "$zt_patch_dir" ]; then
+    cp -f "$zt_patch_dir"/*.patch feeds/packages/net/zerotier/patches/
+  else
+    echo "WARNING: $zt_patch_dir not found; zerotier 1.16.2 patches not replaced" >&2
+  fi
 else
   echo "WARNING: $zt_makefile not found; zerotier upgrade not applied" >&2
 fi
