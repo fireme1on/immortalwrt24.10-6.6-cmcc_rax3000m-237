@@ -91,6 +91,10 @@ if [ -f "$frp_makefile" ]; then
     -e 's|^PKG_VERSION:=.*|PKG_VERSION:=0.64.0|' \
     -e 's|^PKG_HASH:=.*|PKG_HASH:=c755c0aaeec3999cb259a312f3327db205a834abf0beeb6410dcdc818d9719a4|' \
     "$frp_makefile"
+  # frp 0.52+ switched configs from INI to TOML; conf/*_full.ini no longer
+  # exists in the tarball. Drop the stale install line (upstream's newer
+  # Makefile removed it too) or the package build fails with "cannot stat".
+  sed -i '/INSTALL_DATA.*conf\/\$(2)_full\.ini/d' "$frp_makefile"
 else
   echo "WARNING: $frp_makefile not found; frp upgrade not applied" >&2
 fi
