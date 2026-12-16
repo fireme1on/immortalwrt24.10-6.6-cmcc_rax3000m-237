@@ -17,7 +17,7 @@
 | 登录 | 用户名 `root` |
 | WiFi | `RAXwifi`（2.4G）/ `RAXwifi_5G`（5G）|
 | TTYD | 网页终端 |
-| 默认主题 | luci-theme-m3e（Material 3 Expressive，唯一默认主题） |
+| 默认主题 | luci-theme-m3e（Material 3 Expressive） |
 
 ## 集成插件
 
