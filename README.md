@@ -23,7 +23,9 @@
 
 | 插件 | 说明 | 上游 |
 | --- | --- | --- |
-| PassWall | 科学平台 | 官方 feed |
+| nikki-rs / clash-rs | Rust 代理内核（透明代理） | [CHKayanami/OpenWrt-nikki-rs](https://github.com/CHKayanami/OpenWrt-nikki-rs) |
+| oxidns | Rust DNS 引擎 + LuCI 面板 | [svenshi/oxidns](https://github.com/svenshi/oxidns)、[svenshi/luci-app-oxidns](https://github.com/svenshi/luci-app-oxidns) |
+| luci-app-ramfree | 释放内存 | 官方 feed |
 | ksmbd | 内核态 SMB 文件共享 | 官方 feed |
 | hd-idle | 硬盘休眠 | 官方 feed |
 | DDNS-Go | 多服务商动态域名解析 | 官方 feed |
@@ -57,8 +59,8 @@
 | 文件 | 用途 | 执行时机 |
 | --- | --- | --- |
 | [`.config`](.config) | 编译配置：目标机型、内核模块、插件开关 | feeds 安装后载入 |
-| [`diy-part1.sh`](diy-part1.sh) | 添加第三方软件源（当前为 luci-theme-m3e） | feeds 更新**之前** |
-| [`diy-part2.sh`](diy-part2.sh) | 修改默认设置、在 `make defconfig` 前强制同步插件开关与默认主题 | feeds 更新**之后** |
+| [`diy-part1.sh`](diy-part1.sh) | 添加第三方软件源与单包（nikki_rs feed、luci-theme-m3e、luci-app-oxidns） | feeds 更新**之前** |
+| [`diy-part2.sh`](diy-part2.sh) | 写入 oxidns 包定义，同步插件开关（启用 nikki-rs、oxidns、ramfree 等，PassWall/Xray 已在 `.config` 关闭），修改默认设置与默认主题 | feeds 更新**之后** |
 
 push后，Actions 会自动开始构建。本地想先验证配置：
 
@@ -82,8 +84,8 @@ make menuconfig   # 可视化调整
 │   ├── openwrt-builder.yml        # 固件构建流水线
 │   ├── update-checker.yml         # 上游更新检查
 │   └── build-diagnostics.yml      # 构建日志错误摘要
-├── diy-part1.sh                   # 第三方软件源
-├── diy-part2.sh                   # 插件开关
+├── diy-part1.sh                   # 第三方软件源 / 单包克隆
+├── diy-part2.sh                   # 插件开关与默认设置
 ├── scripts/                       # 构建辅助脚本
 ├── tests/                         # 构建检查脚本
 └── README.md
@@ -95,6 +97,8 @@ make menuconfig   # 可视化调整
 - [padavanonly](https://github.com/padavanonly/immortalwrt-mt798x-6.6) —— mt798x 机型源码维护
 - [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) / [OpenWrt](https://github.com/openwrt/openwrt)
 - [pasical](https://github.com/pasical/luci-theme-m3e) —— Material 3 Expressive 主题
+- [CHKayanami/OpenWrt-nikki-rs](https://github.com/CHKayanami/OpenWrt-nikki-rs) —— Rust 代理内核与 LuCI
+- [svenshi/oxidns](https://github.com/svenshi/oxidns)、[svenshi/luci-app-oxidns](https://github.com/svenshi/luci-app-oxidns) —— Rust DNS 引擎与 LuCI
 - [shiyu1314](https://github.com/shiyu1314/openwrt-rax3000m) —— 部分补丁
 
 ## 免责声明

@@ -156,9 +156,6 @@ jobs:
         cd openwrt
         sed -i '/^CONFIG_AUTOREMOVE=/d; /^# CONFIG_AUTOREMOVE is not set$/d' .config
         echo 'CONFIG_AUTOREMOVE=y' >> .config
-        # PassWall's feed menu declares a Kconfig recursive dependency, so the
-        # strict --fatalrecursive gate is intentionally not used here; Kconfig
-        # still resolves a valid .config and reports the cycle as a warning.
         make defconfig
         grep -qx 'CONFIG_AUTOREMOVE=y' .config
         grep -qx 'CONFIG_DOWNLOAD_CHECK_CERTIFICATE=y' .config
@@ -305,7 +302,7 @@ jobs:
         echo "密码：无" >> release.txt
         echo "WiFi：RAXwifi / RAXwifi_5G" >> release.txt
         echo "默认主题：luci-theme-m3e" >> release.txt
-        echo "集成插件：passwall ddns-go frps ksmbd hd-idle wireguard vlmcsd zerotier ttyd iperf3 upnp" >> release.txt
+        echo "集成插件：nikki-rs oxidns ramfree ddns-go frps ksmbd hd-idle wireguard vlmcsd zerotier ttyd iperf3 upnp" >> release.txt
         echo "编译源码：https://github.com/padavanonly/immortalwrt-mt798x-6.6" >> release.txt
         echo "status=success" >> $GITHUB_OUTPUT
 

@@ -16,20 +16,21 @@ set -euo pipefail
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 patch --batch --forward --fuzz=0 -p1 < "$script_dir/patches/mtk-warp-stage-headers.patch"
 
-# Uncomment a feed source
-#sed -i 's/^#\(.*helloworld\)/\1/' feeds.conf.default
-
-# Add a feed source
-#echo 'src-git helloworld https://github.com/fw876/helloworld' >>feeds.conf.default
-#echo 'src-git passwall https://github.com/xiaorouji/openwrt-passwall' >>feeds.conf.default
+# Rust proxy stack: clash-rs + nikki-rs + luci-app-nikki-rs.
+echo 'src-git nikki_rs https://github.com/CHKayanami/OpenWrt-nikki-rs.git;main' >> feeds.conf.default
 
 # ---------------------------------------------------------------------------
 # Third-party packages
 # Cloned into package/ and picked up automatically by the build system.
-# Everything else (PassWall + Xray, DDNS-Go, frps, ksmbd, WireGuard, vlmcsd)
+# Everything else (DDNS-Go, frps, ksmbd, WireGuard, vlmcsd, luci-app-ramfree)
 # comes from the stock ImmortalWrt packages/luci feeds and needs no clone.
 # ---------------------------------------------------------------------------
 
 # luci-theme-m3e: Material 3 Expressive LuCI theme (the only default theme).
 # https://github.com/pasical/luci-theme-m3e
 git clone --depth 1 https://github.com/pasical/luci-theme-m3e package/luci-theme-m3e
+
+# luci-app-oxidns: single-package repo, cloned directly into package/.
+# https://github.com/svenshi/luci-app-oxidns
+git clone --depth 1 https://github.com/svenshi/luci-app-oxidns package/luci-app-oxidns
+

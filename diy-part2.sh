@@ -32,22 +32,6 @@ set_package() {
 enable()  { set_package "$1" y; }
 disable() { set_package "$1" n; }
 
-# --- Remove: HomeProxy / EasyTier / sing-box stack --------------------------
-# sing-box is gone, so the sing-box Go 1.25 override is no longer needed:
-# ddns-go 6.11.2 requires Go >= 1.23.6 and xray-core 25.2.21 requires
-# Go >= 1.23, both covered by the stock 24.10 feed's Go 1.23.12.
-for package in luci-app-homeproxy easytier luci-app-easytier sing-box sing-box-tiny; do
-  disable "$package"
-done
-
-# --- Remove: USB printer and USB network adapters ---------------------------
-for package in \
-  kmod-usb-printer luci-app-usb-printer luci-i18n-usb-printer-zh-cn \
-  p910nd luci-app-p910nd \
-  kmod-usb-net kmod-usb-net-cdc-ether kmod-usb-net-cdc-mbim kmod-usb-net-cdc-ncm; do
-  disable "$package"
-done
-
 # --- Add: ksmbd (kernel SMB server) -----------------------------------------
 for package in kmod-fs-ksmbd ksmbd-server ksmbd-hotplug wsdd2 luci-app-ksmbd; do
   enable "$package"
@@ -63,27 +47,88 @@ for package in \
   enable "$package"
 done
 
-# --- Add: PassWall with Xray core only ---------------------------------------
-enable luci-app-passwall
-enable luci-app-passwall_INCLUDE_Xray
-for option in \
-  Haproxy Hysteria NaiveProxy Shadowsocks_Rust_Client Shadowsocks_Rust_Server \
-  Shadow_TLS Simple_Obfs SingBox tuic_client V2ray_Geodata V2ray_Geoview \
-  V2ray_Plugin Xray_Plugin; do
-  disable "luci-app-passwall_INCLUDE_${option}"
+# --- Proxy: Rust stack (clash-rs + nikki-rs) --------------------------------
+for package in \
+  clash-rs nikki-rs luci-app-nikki-rs luci-i18n-nikki-rs-zh-cn yq kmod-dummy \
+  kmod-nft-socket oxidns luci-app-oxidns luci-i18n-oxidns-zh-cn \
+  luci-app-ramfree luci-i18n-ramfree-zh-cn; do
+  enable "$package"
 done
 
-# Note: the previous PassWall feed-link removal is intentionally dropped.
-# PassWall is now a selected package. The Kconfig cycle from the old feed
-# menu was tied to HomeProxy's sing-box upgrade, which is no longer applied.
+# oxidns core: prebuilt aarch64 musl binary + default config.
+mkdir -p package/oxidns
+cat > package/oxidns/Makefile <<'OXIDNS_EOF'
+#
+# OxiDNS (prebuilt aarch64 binary from upstream releases)
+#
+# Core binary and default config only; routing/upstream/DNS policy is
+# configured by the user through LuCI or YAML.
+#
+include $(TOPDIR)/rules.mk
+
+PKG_NAME:=oxidns
+PKG_VERSION:=1.7.1
+PKG_RELEASE:=1
+
+PKG_SOURCE:=oxidns-aarch64-unknown-linux-musl.tar.gz
+PKG_SOURCE_URL:=https://github.com/svenshi/oxidns/releases/download/v$(PKG_VERSION)
+PKG_HASH:=2e58721f840c3a4f1b92ed953857f14a65d2e825f8072917c262f7e34e2f21bd
+
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
+
+include $(INCLUDE_DIR)/package.mk
+
+define Package/oxidns
+  SECTION:=net
+  CATEGORY:=Network
+  TITLE:=OxiDNS core (Rust DNS engine)
+  URL:=https://github.com/svenshi/oxidns
+  # The upstream release only ships an aarch64 (musl) binary, so keep the package
+  # unselectable on other architectures instead of packaging a foreign binary.
+  DEPENDS:=+ca-bundle @aarch64
+endef
+
+define Package/oxidns/description
+  Installs the OxiDNS binary and the default config.yaml shipped in the
+  upstream release archive.
+endef
+
+define Build/Prepare
+	mkdir -p $(PKG_BUILD_DIR)
+	$(TAR) -xzf $(DL_DIR)/$(PKG_SOURCE) -C $(PKG_BUILD_DIR)
+endef
+
+define Build/Compile
+	true
+endef
+
+define Package/oxidns/install
+	$(INSTALL_DIR) $(1)/usr/bin
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/oxidns $(1)/usr/bin/oxidns
+
+	$(INSTALL_DIR) $(1)/etc/oxidns
+	$(INSTALL_CONF) $(PKG_BUILD_DIR)/config.yaml $(1)/etc/oxidns/config.yaml
+	# Keep the management API local-only; LuCI reaches it through rpcd.
+	$(SED) 's|^    listen: ".*"|    listen: "127.0.0.1:9199"|' $(1)/etc/oxidns/config.yaml
+	# Built-in WebUI is not installed; drop the api.http.webui block so oxidns
+	# does not try to serve a missing directory.
+	$(SED) '/^    webui:$$/,/^      root:/d' $(1)/etc/oxidns/config.yaml
+
+	# config and downloaded rule sets live outside /etc/config, so register them
+	# with sysupgrade or every flash resets DNS policy to the packaged default
+	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d
+	printf '/etc/oxidns/\n' > $(1)/lib/upgrade/keep.d/oxidns
+endef
+
+$(eval $(call BuildPackage,oxidns))
+OXIDNS_EOF
 
 # ---------------------------------------------------------------------------
 # Upgrade Go-based packages to the newest release still buildable with the
 # stock 24.10 Go 1.23.12 toolchain (no third-party Go feed needed).
 #   frp       0.51.3 -> 0.64.0   (0.65+ requires Go 1.24)
 #   ddns-go   6.11.2 -> 6.12.1   (6.13+ requires Go 1.25)
-# xray-core is left at 25.2.21: 25.3+ requires Go 1.24, so no newer version
-# fits Go 1.23. Web dashboard assets are prebuilt in these release tarballs.
+# Web dashboard assets are prebuilt in these release tarballs.
 # ---------------------------------------------------------------------------
 frp_makefile="feeds/packages/net/frp/Makefile"
 if [ -f "$frp_makefile" ]; then
@@ -303,8 +348,20 @@ for unused in dnsdist dnsdist-full snort3 knot-resolver openappid; do
 done
 
 # ---------------------------------------------------------------------------
-# Defaults (based on shiyu1314/openwrt-rax3000m, branch 25.12)
+# Defaults (based on shiyu1314/openwrt-rax3000m)
 # ---------------------------------------------------------------------------
+
+# --- IPv6: reload odhcpd after LAN ifup -------------------------------------
+# Work around stale IPv6 routes/RA after LAN comes up.
+mkdir -p files/etc/hotplug.d/iface
+cat > files/etc/hotplug.d/iface/99-odhcpd-hup <<'EOF'
+#!/bin/sh
+[ "$INTERFACE" = "lan" ] && [ "$ACTION" = "ifup" ] && (
+  sleep 3
+  kill -HUP "$(pgrep odhcpd)" 2>/dev/null
+) &
+EOF
+chmod +x files/etc/hotplug.d/iface/99-odhcpd-hup
 
 # --- ttyd: passwordless login on LAN ----------------------------------------
 # Same fix as the reference project: run /bin/login with -f root so the
@@ -347,16 +404,8 @@ else
 fi
 
 # --- Theme: luci-theme-m3e is the only default theme ------------------------
-disable luci-theme-argon
-disable luci-app-argon-config
 disable luci-theme-shadcn
 enable luci-theme-m3e
-
-# Neutralise Argon's uci-default so it cannot claim the default theme.
-theme_defaults="feeds/luci/themes/luci-theme-argon/root/etc/uci-defaults/30_luci-theme-argon"
-if [ -f "$theme_defaults" ]; then
-  sed -i 's|mediaurlbase=/luci-static/argon|mediaurlbase=/luci-static/m3e|g' "$theme_defaults"
-fi
 
 # Bake the default into luci-base's shipped config so first boot starts on m3e
 # regardless of uci-default ordering (bootstrap only sets it when unset).
@@ -375,6 +424,3 @@ for m3e_css in package/luci-theme-m3e/htdocs/luci-static/m3e*/cascade.css; do
   # Rewrite just that declaration by scoping sed to the selector range.
   sed -i '/cbi-section-table-descr\.named::before/,/}/ s|content: none;|content: attr(data-title);|' "$m3e_css"
 done
-
-# Drop OpenClash: no such package in this source tree.
-disable luci-app-openclash
