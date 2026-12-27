@@ -112,7 +112,7 @@ define Package/oxidns/install
 	$(SED) 's|^    listen: ".*"|    listen: "127.0.0.1:9199"|' $(1)/etc/oxidns/config.yaml
 	# Built-in WebUI is not installed; drop the api.http.webui block so oxidns
 	# does not try to serve a missing directory.
-	$(SED) '/^    webui:$$/,/^      root:/d' $(1)/etc/oxidns/config.yaml
+	$(SED) '/^    webui:/,/^      root:/d' $(1)/etc/oxidns/config.yaml
 
 	# config and downloaded rule sets live outside /etc/config, so register them
 	# with sysupgrade or every flash resets DNS policy to the packaged default
